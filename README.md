@@ -1,50 +1,54 @@
 # API de menús — Servicio de catering
 
-Proyecto semanal semana 04 (`bc-expressjs`). Validación con Zod, AppError y logging con Winston + Morgan.
+Proyecto semanal semana 05 (`bc-expressjs`). API con PostgreSQL y Prisma ORM.
 
 ## Dominio asignado
 
-**Servicio de catering** — recurso `Menu`.
+**Servicio de catering** — recurso principal `Menu`, recurso secundario `MenuCategory` (relación 1:N).
 
 Aprendiz: Julio David Parada L. · Ficha: 3228973B
 
-## Schema y validaciones
+## Diagrama de entidades
 
-| Campo | Validación |
-|-------|------------|
-| `name` | string, obligatorio, min 1 |
-| `description` | string, min 1 |
-| `category` | enum: entrada, ensalada, fuerte, postre, bebida |
-| `price` | number, positivo |
-| `portions` | entero, no negativo, default 0 |
-
-Update usa `.partial()`. El `:id` se valida con `z.coerce.number().int().positive()`.
+```
+MenuCategory 1 ──────< N Menu
+   id (UUID)              id (UUID)
+   name (unique)          name
+   description            sku (unique)
+                          description
+                          price
+                          portions
+                          active
+                          categoryId (FK)
+```
 
 ## Cómo correr
 
 ```bash
-cp .env.example .env
+docker compose up -d
 pnpm install
+cp .env.example .env
+pnpm dlx prisma migrate deploy
+pnpm dlx prisma db seed
 pnpm dev
 pnpm build
 ```
 
 ## Endpoints
 
-| Método | Ruta | Descripción |
-|--------|------|-------------|
-| GET | `/api/v1/menus` | Listar con paginación |
-| GET | `/api/v1/menus/:id` | Obtener por id |
-| POST | `/api/v1/menus` | Crear validando con Zod |
-| PUT | `/api/v1/menus/:id` | Actualizar (campos opcionales) |
-| DELETE | `/api/v1/menus/:id` | Eliminar |
+| Método | Ruta | Status |
+|--------|------|--------|
+| GET | `/api/v1/menus?page=1&limit=10` | 200 `{ data, total, page, limit }` |
+| GET | `/api/v1/menus/:id` | 200 / 404 (incluye categoría) |
+| POST | `/api/v1/menus` | 201 / 400 / 409 |
+| PUT | `/api/v1/menus/:id` | 200 / 404 |
+| DELETE | `/api/v1/menus/:id` | 204 / 404 |
 
-## Logs de ejecución
+Errores Prisma: `P2025` → 404, `P2002` → 409.
+
+## Logs del seed
 
 ```
-POST body inválido     → 400 { error: "Validation Error", issues: [...] }
-GET  /api/v1/menus/abc → 400 issues: El id debe ser un número entero positivo
-GET  /api/v1/menus/999 → 404 { error: "Application Error", message: "Menu 999 not found" }
-GET  /ruta-inexistente → 404 JSON (no HTML)
-Winston + Morgan       → logs http en consola
+🌱 Iniciando seed...
+✅ 6 menús creados
 ```

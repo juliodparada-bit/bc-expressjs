@@ -1,0 +1,31 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model MenuCategory {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @unique
+  description String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  menus       Menu[]
+}
+
+model Menu {
+  id          String       @id @default(uuid()) @db.Uuid
+  name        String
+  sku         String       @unique
+  description String
+  price       Decimal      @db.Decimal(10, 2)
+  portions    Int
+  active      Boolean      @default(true)
+  categoryId  String       @db.Uuid
+  category    MenuCategory @relation(fields: [categoryId], references: [id])
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}

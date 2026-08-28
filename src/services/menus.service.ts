@@ -1,50 +1,27 @@
-import { Menu, PaginatedResponse } from '../types';
 import * as repo from '../repositories/menus.repository';
 import { AppError } from '../errors/AppError';
-import type { CreateMenuDto, UpdateMenuDto } from '../schemas/menu.schema';
+import type { CreateMenuDto, UpdateMenuDto } from '../schemas/menus.schema';
 
-interface FindAllOptions {
-  page: number;
-  limit: number;
+export async function listMenus(page: number, limit: number) {
+  return repo.findAll(page, limit);
 }
 
-export async function findAll(opts: FindAllOptions): Promise<PaginatedResponse<Menu>> {
-  const { page, limit } = opts;
-  const all = await repo.findAll();
-  const start = (page - 1) * limit;
-  const data = all.slice(start, start + limit);
-  return { data, total: all.length, page, limit };
-}
-
-export async function findById(id: number): Promise<Menu> {
+export async function getMenu(id: string) {
   const menu = await repo.findById(id);
   if (!menu) {
-    throw new AppError(404, `Menu ${id} not found`);
+    throw new AppError(404, 'Menú no encontrado');
   }
   return menu;
 }
 
-export async function create(dto: CreateMenuDto): Promise<Menu> {
-  const exists = await repo.findByName(dto.name);
-  if (exists) {
-    throw new AppError(409, `Ya existe un menú con el nombre "${dto.name}"`);
-  }
-  return repo.create(dto);
+export async function createMenu(data: CreateMenuDto) {
+  return repo.create(data);
 }
 
-export async function update(id: number, dto: UpdateMenuDto): Promise<Menu> {
-  const exists = await repo.findById(id);
-  if (!exists) {
-    throw new AppError(404, `Menu ${id} not found`);
-  }
-  const updated = await repo.update(id, dto);
-  return updated!;
+export async function updateMenu(id: string, data: UpdateMenuDto) {
+  return repo.update(id, data);
 }
 
-export async function remove(id: number): Promise<void> {
-  const exists = await repo.findById(id);
-  if (!exists) {
-    throw new AppError(404, `Menu ${id} not found`);
-  }
-  await repo.remove(id);
+export async function deleteMenu(id: string): Promise<void> {
+  return repo.remove(id);
 }

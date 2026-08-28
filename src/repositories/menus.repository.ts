@@ -1,54 +1,70 @@
-import { Menu } from '../types';
+import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
+import { prisma } from '../lib/prisma';
+import { AppError } from '../errors/AppError';
+import type { CreateMenuDto, UpdateMenuDto } from '../schemas/menus.schema';
 
-export type CreateMenuRepoDto = Omit<Menu, 'id' | 'createdAt'>;
-export type UpdateMenuRepoDto = Partial<CreateMenuRepoDto>;
+const menuInclude = { category: true } as const;
 
-let menus: Menu[] = [
-  { id: 1, name: 'Ceviche de camarón', description: 'Camarón fresco con limón', category: 'entrada', price: 18500, portions: 40, createdAt: new Date('2026-08-01T10:00:00.000Z') },
-  { id: 2, name: 'Lomo en salsa de tamarindo', description: 'Lomo de res agridulce', category: 'fuerte', price: 42000, portions: 25, createdAt: new Date('2026-08-01T10:10:00.000Z') },
-  { id: 3, name: 'Mousse de chocolate', description: 'Postre de chocolate belga', category: 'postre', price: 9500, portions: 60, createdAt: new Date('2026-08-01T10:15:00.000Z') },
-];
-
-let nextId = 4;
-
-export async function findAll(): Promise<Menu[]> {
-  return menus.map((menu) => ({ ...menu }));
+export async function findAll(page: number, limit: number) {
+  const skip = (page - 1) * limit;
+  const [data, total] = await Promise.all([
+    prisma.menu.findMany({
+      skip,
+      take: limit,
+      include: menuInclude,
+      orderBy: { createdAt: 'desc' },
+    }),
+    prisma.menu.count(),
+  ]);
+  return { data, total, page, limit };
 }
 
-export async function findById(id: number): Promise<Menu | undefined> {
-  const menu = menus.find((item) => item.id === id);
-  return menu ? { ...menu } : undefined;
+export async function findById(id: string) {
+  return prisma.menu.findUnique({
+    where: { id },
+    include: menuInclude,
+  });
 }
 
-export async function findByName(name: string): Promise<Menu | undefined> {
-  const menu = menus.find((item) => item.name.toLowerCase() === name.toLowerCase());
-  return menu ? { ...menu } : undefined;
-}
-
-export async function create(dto: CreateMenuRepoDto): Promise<Menu> {
-  const menu: Menu = { id: nextId++, ...dto, createdAt: new Date() };
-  menus.push(menu);
-  return { ...menu };
-}
-
-export async function update(id: number, dto: UpdateMenuRepoDto): Promise<Menu | undefined> {
-  const index = menus.findIndex((item) => item.id === id);
-  if (index === -1) {
-    return undefined;
+export async function create(data: CreateMenuDto) {
+  try {
+    return await prisma.menu.create({
+      data,
+      include: menuInclude,
+    });
+  } catch (err) {
+    if (err instanceof PrismaClientKnownRequestError && err.code === 'P2002') {
+      throw new AppError(409, 'Ya existe un menú con ese valor');
+    }
+    throw err;
   }
-  const current = menus[index];
-  if (!current) {
-    return undefined;
-  }
-  menus[index] = { ...current, ...dto };
-  return { ...menus[index] };
 }
 
-export async function remove(id: number): Promise<boolean> {
-  const index = menus.findIndex((item) => item.id === id);
-  if (index === -1) {
-    return false;
+export async function update(id: string, data: UpdateMenuDto) {
+  try {
+    return await prisma.menu.update({
+      where: { id },
+      data,
+      include: menuInclude,
+    });
+  } catch (err) {
+    if (err instanceof PrismaClientKnownRequestError && err.code === 'P2025') {
+      throw new AppError(404, 'Menú no encontrado');
+    }
+    if (err instanceof PrismaClientKnownRequestError && err.code === 'P2002') {
+      throw new AppError(409, 'Ya existe un menú con ese valor');
+    }
+    throw err;
   }
-  menus.splice(index, 1);
-  return true;
+}
+
+export async function remove(id: string): Promise<void> {
+  try {
+    await prisma.menu.delete({ where: { id } });
+  } catch (err) {
+    if (err instanceof PrismaClientKnownRequestError && err.code === 'P2025') {
+      throw new AppError(404, 'Menú no encontrado');
+    }
+    throw err;
+  }
 }
