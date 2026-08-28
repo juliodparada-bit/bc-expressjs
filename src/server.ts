@@ -1,18 +1,9 @@
-import { createApp } from './app';
+import app from './app';
 
-const PORT = process.env['PORT'] ?? '3000';
-const app = createApp();
+const PORT = parseInt(process.env['PORT'] ?? '3000', 10);
 
-const server = app.listen(Number(PORT), () => {
-  console.log(`Server running on http://localhost:${PORT}`);
+app.listen(PORT, () => {
+  console.log(`[server] Running on http://localhost:${PORT}`);
+  console.log(`[server] Health: http://localhost:${PORT}/health`);
+  console.log(`[server] API v1: http://localhost:${PORT}/api/v1/menus`);
 });
-
-function shutdown(signal: string): void {
-  console.log(`${signal} received. Closing server...`);
-  server.close(() => {
-    process.exit(0);
-  });
-}
-
-process.on('SIGTERM', () => shutdown('SIGTERM'));
-process.on('SIGINT', () => shutdown('SIGINT'));
