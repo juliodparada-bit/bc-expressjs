@@ -1,13 +1,31 @@
 import { Request, Response, NextFunction } from 'express';
+import { z } from 'zod';
 import * as service from '../services/menus.service';
-import { CreateMenuDto, UpdateMenuDto, ErrorResponse } from '../types';
+import {
+  createMenuSchema,
+  updateMenuSchema,
+  CreateMenuDto,
+  UpdateMenuDto,
+} from '../schemas/menu.schema';
+import { SingleResponse, PaginatedResponse } from '../types';
+
+const idSchema = z.coerce.number().int().positive({
+  message: 'El id debe ser un número entero positivo',
+});
+
+function formatIssues(error: z.ZodError): Array<{ field: string; message: string }> {
+  return error.issues.map((issue) => ({
+    field: issue.path.join('.') || 'id',
+    message: issue.message,
+  }));
+}
 
 export async function getAll(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const page = Number(req.query['page']) || 1;
     const limit = Number(req.query['limit']) || 10;
     const result = await service.findAll({ page, limit });
-    res.json(result);
+    res.json(result satisfies PaginatedResponse<(typeof result.data)[number]>);
   } catch (err) {
     next(err);
   }
@@ -15,17 +33,17 @@ export async function getAll(req: Request, res: Response, next: NextFunction): P
 
 export async function getById(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const id = Number(req.params['id']);
-    const menu = await service.findById(id);
-    if (!menu) {
-      const response: ErrorResponse = {
-        error: 'Not Found',
-        message: `Menu ${id} not found`,
-      };
-      res.status(404).json(response);
+    const parsed = idSchema.safeParse(req.params['id']);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: 'Validation Error',
+        message: 'Parámetro inválido',
+        issues: formatIssues(parsed.error),
+      });
       return;
     }
-    res.json({ data: menu });
+    const menu = await service.findById(parsed.data);
+    res.json({ data: menu } satisfies SingleResponse<typeof menu>);
   } catch (err) {
     next(err);
   }
@@ -33,9 +51,18 @@ export async function getById(req: Request, res: Response, next: NextFunction): 
 
 export async function create(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const dto = req.body as CreateMenuDto;
+    const result = createMenuSchema.safeParse(req.body);
+    if (!result.success) {
+      res.status(400).json({
+        error: 'Validation Error',
+        message: 'Datos de entrada inválidos',
+        issues: formatIssues(result.error),
+      });
+      return;
+    }
+    const dto: CreateMenuDto = result.data;
     const menu = await service.create(dto);
-    res.status(201).json({ data: menu });
+    res.status(201).json({ data: menu } satisfies SingleResponse<typeof menu>);
   } catch (err) {
     next(err);
   }
@@ -43,18 +70,27 @@ export async function create(req: Request, res: Response, next: NextFunction): P
 
 export async function update(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const id = Number(req.params['id']);
-    const dto = req.body as UpdateMenuDto;
-    const updated = await service.update(id, dto);
-    if (!updated) {
-      const response: ErrorResponse = {
-        error: 'Not Found',
-        message: `Menu ${id} not found`,
-      };
-      res.status(404).json(response);
+    const parsedId = idSchema.safeParse(req.params['id']);
+    if (!parsedId.success) {
+      res.status(400).json({
+        error: 'Validation Error',
+        message: 'Parámetro inválido',
+        issues: formatIssues(parsedId.error),
+      });
       return;
     }
-    res.json({ data: updated });
+    const result = updateMenuSchema.safeParse(req.body);
+    if (!result.success) {
+      res.status(400).json({
+        error: 'Validation Error',
+        message: 'Datos de entrada inválidos',
+        issues: formatIssues(result.error),
+      });
+      return;
+    }
+    const dto: UpdateMenuDto = result.data;
+    const menu = await service.update(parsedId.data, dto);
+    res.json({ data: menu } satisfies SingleResponse<typeof menu>);
   } catch (err) {
     next(err);
   }
@@ -62,16 +98,16 @@ export async function update(req: Request, res: Response, next: NextFunction): P
 
 export async function remove(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const id = Number(req.params['id']);
-    const deleted = await service.remove(id);
-    if (!deleted) {
-      const response: ErrorResponse = {
-        error: 'Not Found',
-        message: `Menu ${id} not found`,
-      };
-      res.status(404).json(response);
+    const parsed = idSchema.safeParse(req.params['id']);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: 'Validation Error',
+        message: 'Parámetro inválido',
+        issues: formatIssues(parsed.error),
+      });
       return;
     }
+    await service.remove(parsed.data);
     res.status(204).send();
   } catch (err) {
     next(err);

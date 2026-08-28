@@ -1,10 +1,12 @@
 import { Router } from 'express';
 import * as controller from '../controllers/menus.controller';
 
-export const menusRouter = Router();
+const router = Router();
 
-menusRouter.get('/', controller.getAll);
-menusRouter.get('/:id', controller.getById);
-menusRouter.post('/', controller.create);
-menusRouter.put('/:id', controller.update);
-menusRouter.delete('/:id', controller.remove);
+router.get('/', controller.getAll);
+router.get('/:id', controller.getById);
+router.post('/', controller.create);
+router.put('/:id', controller.update);
+router.delete('/:id', controller.remove);
+
+export default router;

@@ -1,14 +1,24 @@
 # API de menús — Servicio de catering
 
-Proyecto semanal semana 03 (`bc-expressjs`). API REST con arquitectura en 4 capas: routes → controllers → services → repositories.
+Proyecto semanal semana 04 (`bc-expressjs`). Validación con Zod, AppError y logging con Winston + Morgan.
 
 ## Dominio asignado
 
 **Servicio de catering** — recurso `Menu`.
 
-Campos: `id`, `name`, `category`, `description`, `price`, `portions`, `active`, `createdAt`.
-
 Aprendiz: Julio David Parada L. · Ficha: 3228973B
+
+## Schema y validaciones
+
+| Campo | Validación |
+|-------|------------|
+| `name` | string, obligatorio, min 1 |
+| `description` | string, min 1 |
+| `category` | enum: entrada, ensalada, fuerte, postre, bebida |
+| `price` | number, positivo |
+| `portions` | entero, no negativo, default 0 |
+
+Update usa `.partial()`. El `:id` se valida con `z.coerce.number().int().positive()`.
 
 ## Cómo correr
 
@@ -21,28 +31,20 @@ pnpm build
 
 ## Endpoints
 
-| Método | Ruta | Status |
-|--------|------|--------|
-| GET | `/api/v1/menus?page=1&limit=5` | 200 `{ data, total, page, limit }` |
-| GET | `/api/v1/menus/:id` | 200 `{ data }` / 404 |
-| POST | `/api/v1/menus` | 201 `{ data }` |
-| PUT | `/api/v1/menus/:id` | 200 `{ data }` / 404 |
-| DELETE | `/api/v1/menus/:id` | 204 / 404 |
-
-## Arquitectura
-
-- **Repository**: único acceso al store, métodos async y copias defensivas.
-- **Service**: paginación y validación de precio; sin imports de Express.
-- **Controller**: extraer → llamar service → responder.
-- **Routes**: mapeo URL → controller.
+| Método | Ruta | Descripción |
+|--------|------|-------------|
+| GET | `/api/v1/menus` | Listar con paginación |
+| GET | `/api/v1/menus/:id` | Obtener por id |
+| POST | `/api/v1/menus` | Crear validando con Zod |
+| PUT | `/api/v1/menus/:id` | Actualizar (campos opcionales) |
+| DELETE | `/api/v1/menus/:id` | Eliminar |
 
 ## Logs de ejecución
 
 ```
-GET  /api/v1/menus?page=1&limit=2 → 200 { data: [...2], total: 5, page: 1, limit: 2 }
-GET  /api/v1/menus/1              → 200 { data: { id: 1, name: "Ceviche de camarón", ... } }
-GET  /api/v1/menus/999            → 404 { error: "Not Found", message: "Menu 999 not found" }
-POST /api/v1/menus                → 201 { data: { id: 6, ... } }
-PUT  /api/v1/menus/2              → 200 { data: { ..., price: 13000 } }
-DELETE /api/v1/menus/5            → 204
+POST body inválido     → 400 { error: "Validation Error", issues: [...] }
+GET  /api/v1/menus/abc → 400 issues: El id debe ser un número entero positivo
+GET  /api/v1/menus/999 → 404 { error: "Application Error", message: "Menu 999 not found" }
+GET  /ruta-inexistente → 404 JSON (no HTML)
+Winston + Morgan       → logs http en consola
 ```

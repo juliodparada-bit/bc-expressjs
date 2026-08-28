@@ -1,92 +1,54 @@
-import { Menu, CreateMenuDto, UpdateMenuDto } from '../types';
+import { Menu } from '../types';
 
-const store: Menu[] = [
-  {
-    id: 1,
-    name: 'Ceviche de camarón',
-    category: 'entrada',
-    description: 'Camarón fresco con limón, cebolla morada y cilantro',
-    price: 18500,
-    portions: 40,
-    active: true,
-    createdAt: '2026-08-01T10:00:00.000Z',
-  },
-  {
-    id: 2,
-    name: 'Mini empanadas de carne',
-    category: 'entrada',
-    description: 'Empanadas cocktail de carne desmechada',
-    price: 12000,
-    portions: 80,
-    active: true,
-    createdAt: '2026-08-01T10:05:00.000Z',
-  },
-  {
-    id: 3,
-    name: 'Lomo en salsa de tamarindo',
-    category: 'fuerte',
-    description: 'Lomo de res con salsa agridulce de tamarindo',
-    price: 42000,
-    portions: 25,
-    active: true,
-    createdAt: '2026-08-01T10:10:00.000Z',
-  },
-  {
-    id: 4,
-    name: 'Mousse de chocolate',
-    category: 'postre',
-    description: 'Postre aireado de chocolate belga',
-    price: 9500,
-    portions: 60,
-    active: true,
-    createdAt: '2026-08-01T10:15:00.000Z',
-  },
-  {
-    id: 5,
-    name: 'Limonada de coco',
-    category: 'bebida',
-    description: 'Limonada natural con coco rallado',
-    price: 6500,
-    portions: 90,
-    active: false,
-    createdAt: '2026-08-01T10:20:00.000Z',
-  },
+export type CreateMenuRepoDto = Omit<Menu, 'id' | 'createdAt'>;
+export type UpdateMenuRepoDto = Partial<CreateMenuRepoDto>;
+
+let menus: Menu[] = [
+  { id: 1, name: 'Ceviche de camarón', description: 'Camarón fresco con limón', category: 'entrada', price: 18500, portions: 40, createdAt: new Date('2026-08-01T10:00:00.000Z') },
+  { id: 2, name: 'Lomo en salsa de tamarindo', description: 'Lomo de res agridulce', category: 'fuerte', price: 42000, portions: 25, createdAt: new Date('2026-08-01T10:10:00.000Z') },
+  { id: 3, name: 'Mousse de chocolate', description: 'Postre de chocolate belga', category: 'postre', price: 9500, portions: 60, createdAt: new Date('2026-08-01T10:15:00.000Z') },
 ];
-let nextId = 6;
+
+let nextId = 4;
 
 export async function findAll(): Promise<Menu[]> {
-  return [...store];
+  return menus.map((menu) => ({ ...menu }));
 }
 
 export async function findById(id: number): Promise<Menu | undefined> {
-  const menu = store.find((item) => item.id === id);
+  const menu = menus.find((item) => item.id === id);
   return menu ? { ...menu } : undefined;
 }
 
-export async function create(dto: CreateMenuDto): Promise<Menu> {
-  const menu: Menu = { id: nextId++, ...dto, createdAt: new Date().toISOString() };
-  store.push(menu);
+export async function findByName(name: string): Promise<Menu | undefined> {
+  const menu = menus.find((item) => item.name.toLowerCase() === name.toLowerCase());
+  return menu ? { ...menu } : undefined;
+}
+
+export async function create(dto: CreateMenuRepoDto): Promise<Menu> {
+  const menu: Menu = { id: nextId++, ...dto, createdAt: new Date() };
+  menus.push(menu);
   return { ...menu };
 }
 
-export async function update(id: number, dto: UpdateMenuDto): Promise<Menu | undefined> {
-  const index = store.findIndex((item) => item.id === id);
+export async function update(id: number, dto: UpdateMenuRepoDto): Promise<Menu | undefined> {
+  const index = menus.findIndex((item) => item.id === id);
   if (index === -1) {
     return undefined;
   }
-  const current = store[index];
+  const current = menus[index];
   if (!current) {
     return undefined;
   }
-  store[index] = { ...current, ...dto };
-  return { ...store[index] };
+  menus[index] = { ...current, ...dto };
+  return { ...menus[index] };
 }
 
 export async function remove(id: number): Promise<boolean> {
-  const index = store.findIndex((item) => item.id === id);
+  const index = menus.findIndex((item) => item.id === id);
   if (index === -1) {
     return false;
   }
-  store.splice(index, 1);
+  menus.splice(index, 1);
   return true;
 }

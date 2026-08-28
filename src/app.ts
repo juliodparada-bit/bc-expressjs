@@ -1,24 +1,21 @@
 import express from 'express';
-import { menusRouter } from './routes/menus.routes';
-import { ErrorResponse } from './types';
+import { morganMiddleware } from './config/logger';
+import menusRouter from './routes/menus.routes';
+import { notFound } from './middlewares/notFound';
+import { errorHandler } from './middlewares/errorHandler';
 
 const app = express();
 
 app.use(express.json());
+app.use(morganMiddleware);
 
 app.get('/health', (_req, res) => {
-  res.json({ status: 'ok', week: '03', project: 'api-arquitectura' });
+  res.json({ status: 'ok' });
 });
 
 app.use('/api/v1/menus', menusRouter);
 
-app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-  console.error(err.message);
-  const response: ErrorResponse = {
-    error: 'Internal Server Error',
-    message: err.message,
-  };
-  res.status(500).json(response);
-});
+app.use(notFound);
+app.use(errorHandler);
 
 export default app;

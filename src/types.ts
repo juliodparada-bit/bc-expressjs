@@ -1,17 +1,12 @@
 export interface Menu {
   id: number;
   name: string;
-  category: string;
   description: string;
+  category: string;
   price: number;
   portions: number;
-  active: boolean;
-  createdAt: string;
+  createdAt: Date;
 }
-
-export type CreateMenuDto = Omit<Menu, 'id' | 'createdAt'>;
-
-export type UpdateMenuDto = Partial<CreateMenuDto>;
 
 export interface SingleResponse<T> {
   data: T;
@@ -24,12 +19,14 @@ export interface PaginatedResponse<T> {
   limit: number;
 }
 
+export interface ValidationErrorResponse {
+  error: string;
+  message: string;
+  issues: Array<{ field: string; message: string }>;
+}
+
 export interface ErrorResponse {
   error: string;
   message: string;
-}
-
-export interface PaginationParams {
-  page: number;
-  limit: number;
+  stack?: string;
 }
