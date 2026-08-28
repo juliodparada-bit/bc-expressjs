@@ -1,25 +1,13 @@
 export interface Menu {
-  id: string;
+  id: number;
   name: string;
+  description: string;
   category: string;
   price: number;
   portions: number;
   active: boolean;
 }
 
-export interface MenuSummary {
-  total: number;
-  active: number;
-  inactive: number;
-  averagePrice: number;
-  mostExpensive: Menu;
-  cheapest: Menu;
-  categories: string[];
-}
+export type CreateMenuDto = Omit<Menu, 'id'>;
 
-export interface Report {
-  generatedAt: string;
-  appliedFilter: string | null;
-  summary: MenuSummary;
-  items: Menu[];
-}
+export type UpdateMenuDto = Partial<CreateMenuDto>;
