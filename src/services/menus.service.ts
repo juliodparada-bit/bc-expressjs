@@ -1,27 +1,22 @@
 import * as repo from '../repositories/menus.repository';
-import { AppError } from '../errors/AppError';
-import type { CreateMenuDto, UpdateMenuDto } from '../schemas/menus.schema';
+import type { CreateMenuDto, UpdateMenuDto } from '../schemas/menu.schema';
 
-export async function listMenus(page: number, limit: number) {
-  return repo.findAll(page, limit);
+export async function getAll(page: number, limit: number, search?: string) {
+  return repo.findAll(page, limit, search);
 }
 
-export async function getMenu(id: string) {
-  const menu = await repo.findById(id);
-  if (!menu) {
-    throw new AppError(404, 'Menú no encontrado');
-  }
-  return menu;
+export async function getById(id: string) {
+  return repo.findById(id);
 }
 
-export async function createMenu(data: CreateMenuDto) {
-  return repo.create(data);
+export async function createMenu(dto: CreateMenuDto) {
+  return repo.create(dto);
 }
 
-export async function updateMenu(id: string, data: UpdateMenuDto) {
-  return repo.update(id, data);
+export async function updateMenu(id: string, dto: UpdateMenuDto) {
+  return repo.update(id, dto);
 }
 
-export async function deleteMenu(id: string): Promise<void> {
+export async function deleteMenu(id: string) {
   return repo.remove(id);
 }

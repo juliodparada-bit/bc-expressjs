@@ -1,22 +1,17 @@
+import 'dotenv/config';
 import { app } from './app';
-import { logger } from './config/logger';
-import { prisma } from './lib/prisma';
+import { connectDB } from './lib/mongoose';
 
-const PORT = Number(process.env['PORT']) || 3000;
+const PORT = process.env['PORT'] ?? '3000';
 
-const server = app.listen(PORT, () => {
-  logger.info(`🚀 Server running on http://localhost:${PORT}`);
-  logger.info(`📘 Environment: ${process.env['NODE_ENV'] ?? 'development'}`);
-});
-
-process.on('SIGTERM', () => {
-  server.close(() => {
-    void prisma.$disconnect().then(() => process.exit(0));
+async function main(): Promise<void> {
+  await connectDB();
+  app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
   });
-});
+}
 
-process.on('SIGINT', () => {
-  server.close(() => {
-    void prisma.$disconnect().then(() => process.exit(0));
-  });
+main().catch((err: unknown) => {
+  console.error(err);
+  process.exit(1);
 });

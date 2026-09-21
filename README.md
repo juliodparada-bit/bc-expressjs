@@ -1,54 +1,33 @@
 # API de menús — Servicio de catering
 
-Proyecto semanal semana 05 (`bc-expressjs`). API con PostgreSQL y Prisma ORM.
+Proyecto semanal semana 06 (`bc-expressjs`). API REST con MongoDB + Mongoose.
 
 ## Dominio asignado
 
-**Servicio de catering** — recurso principal `Menu`, recurso secundario `MenuCategory` (relación 1:N).
+**Servicio de catering**
+- Secundaria: `MenuCategory` (`name` unique, `description`)
+- Principal: `Menu` (`name`, `sku` unique, `description`, `price`, `portions`, `active`, `category` ObjectId)
 
 Aprendiz: Julio David Parada L. · Ficha: 3228973B
-
-## Diagrama de entidades
-
-```
-MenuCategory 1 ──────< N Menu
-   id (UUID)              id (UUID)
-   name (unique)          name
-   description            sku (unique)
-                          description
-                          price
-                          portions
-                          active
-                          categoryId (FK)
-```
 
 ## Cómo correr
 
 ```bash
 docker compose up -d
-pnpm install
 cp .env.example .env
-pnpm dlx prisma migrate deploy
-pnpm dlx prisma db seed
+pnpm install
+pnpm seed
 pnpm dev
 pnpm build
 ```
 
 ## Endpoints
 
-| Método | Ruta | Status |
-|--------|------|--------|
-| GET | `/api/v1/menus?page=1&limit=10` | 200 `{ data, total, page, limit }` |
-| GET | `/api/v1/menus/:id` | 200 / 404 (incluye categoría) |
-| POST | `/api/v1/menus` | 201 / 400 / 409 |
-| PUT | `/api/v1/menus/:id` | 200 / 404 |
-| DELETE | `/api/v1/menus/:id` | 204 / 404 |
+| Método | Ruta | Descripción |
+|--------|------|-------------|
+| CRUD | `/api/v1/categories` | Categorías de menú |
+| GET | `/api/v1/menus?page=1&limit=10` | Listado con populate + paginación |
+| GET | `/api/v1/menus/:id` | Detalle con categoría populada |
+| POST | `/api/v1/menus` | Crear (400 ID inválido, 409 SKU duplicado) |
 
-Errores Prisma: `P2025` → 404, `P2002` → 409.
-
-## Logs del seed
-
-```
-🌱 Iniciando seed...
-✅ 6 menús creados
-```
+Errores: CastError → 400, not found → 404, unique 11000 → 409.

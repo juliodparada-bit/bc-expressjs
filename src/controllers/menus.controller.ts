@@ -1,15 +1,14 @@
 import { Request, Response, NextFunction } from 'express';
-import { z } from 'zod';
 import * as service from '../services/menus.service';
-import { createMenuSchema, updateMenuSchema } from '../schemas/menus.schema';
-
-const idSchema = z.string().uuid();
+import { createMenuSchema, updateMenuSchema, objectIdSchema } from '../schemas/menu.schema';
+import { AppError } from '../errors/AppError';
 
 export async function getAll(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const page = Math.max(1, Number(req.query['page']) || 1);
-    const limit = Math.min(50, Math.max(1, Number(req.query['limit']) || 10));
-    const result = await service.listMenus(page, limit);
+    const page = Number(req.query['page']) || 1;
+    const limit = Number(req.query['limit']) || 10;
+    const search = req.query['search'] as string | undefined;
+    const result = await service.getAll(page, limit, search);
     res.json(result);
   } catch (err) {
     next(err);
@@ -18,13 +17,10 @@ export async function getAll(req: Request, res: Response, next: NextFunction): P
 
 export async function getById(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const parsed = idSchema.safeParse(req.params['id']);
-    if (!parsed.success) {
-      res.status(400).json({ status: 'error', message: 'El id debe ser un UUID válido' });
-      return;
-    }
-    const menu = await service.getMenu(parsed.data);
-    res.json({ data: menu });
+    const parsed = objectIdSchema.safeParse(req.params['id']);
+    if (!parsed.success) throw new AppError(400, 'ID inválido');
+    const item = await service.getById(parsed.data);
+    res.json(item);
   } catch (err) {
     next(err);
   }
@@ -33,12 +29,9 @@ export async function getById(req: Request, res: Response, next: NextFunction): 
 export async function create(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const parsed = createMenuSchema.safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({ status: 'error', message: parsed.error.issues[0]?.message ?? 'Datos inválidos' });
-      return;
-    }
-    const menu = await service.createMenu(parsed.data);
-    res.status(201).json({ data: menu });
+    if (!parsed.success) throw new AppError(400, parsed.error.issues[0]?.message ?? 'Datos inválidos');
+    const item = await service.createMenu(parsed.data);
+    res.status(201).json(item);
   } catch (err) {
     next(err);
   }
@@ -46,18 +39,12 @@ export async function create(req: Request, res: Response, next: NextFunction): P
 
 export async function update(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const parsedId = idSchema.safeParse(req.params['id']);
-    if (!parsedId.success) {
-      res.status(400).json({ status: 'error', message: 'El id debe ser un UUID válido' });
-      return;
-    }
+    const parsedId = objectIdSchema.safeParse(req.params['id']);
+    if (!parsedId.success) throw new AppError(400, 'ID inválido');
     const parsed = updateMenuSchema.safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({ status: 'error', message: parsed.error.issues[0]?.message ?? 'Datos inválidos' });
-      return;
-    }
-    const menu = await service.updateMenu(parsedId.data, parsed.data);
-    res.json({ data: menu });
+    if (!parsed.success) throw new AppError(400, parsed.error.issues[0]?.message ?? 'Datos inválidos');
+    const item = await service.updateMenu(parsedId.data, parsed.data);
+    res.json(item);
   } catch (err) {
     next(err);
   }
@@ -65,11 +52,8 @@ export async function update(req: Request, res: Response, next: NextFunction): P
 
 export async function remove(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const parsed = idSchema.safeParse(req.params['id']);
-    if (!parsed.success) {
-      res.status(400).json({ status: 'error', message: 'El id debe ser un UUID válido' });
-      return;
-    }
+    const parsed = objectIdSchema.safeParse(req.params['id']);
+    if (!parsed.success) throw new AppError(400, 'ID inválido');
     await service.deleteMenu(parsed.data);
     res.status(204).send();
   } catch (err) {
