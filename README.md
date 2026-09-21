@@ -1,28 +1,31 @@
 # API de menús — Servicio de catering
 
-Proyecto semanal semana 07 (`bc-expressjs`). Autenticación JWT (access/refresh en cookies HttpOnly) y CRUD protegido de menús.
+Proyecto semanal semana 08 (`bc-expressjs`). API segura con RBAC, Helmet, CORS, rate limiting y sanitización.
 
 ## Dominio asignado
 
-**Servicio de catering** — recurso `Menu` (`name`, `sku`, `description`, `category`, `price`, `portions`, `active`, `createdBy`).
+**Servicio de catering** — recurso `Menu` (`name`, `sku` único, `description`, `category`, `price`, `portions`, `active`, `createdBy`).
 
 Aprendiz: Julio David Parada L. · Ficha: 3228973B
+
+## Roles y permisos
+
+| Ruta | Acceso |
+|------|--------|
+| `GET /api/v1/menus` | Público (catálogo) |
+| `GET /api/v1/menus/:id` | Público |
+| `POST /api/v1/menus` | Autenticado |
+| `PATCH /api/v1/menus/:id` | Dueño o admin |
+| `DELETE /api/v1/menus/:id` | Solo admin |
 
 ## Cómo correr
 
 ```bash
 docker compose up -d
 cp .env.example .env
-# JWT_ACCESS_SECRET y JWT_REFRESH_SECRET deben ser distintos
 pnpm install
 pnpm dev
 pnpm build
 ```
 
-## Endpoints
-
-Auth: `POST /api/v1/auth/register|login|refresh|logout`, `GET /api/v1/auth/me`
-
-CRUD menús (todas con `authMiddleware`): `GET/POST /api/v1/menus`, `GET/PATCH/DELETE /api/v1/menus/:id`
-
-Sin cookie → 401.
+Helmet expone `X-Content-Type-Options: nosniff`. Auth rate limit: 5 req / 15 min → 429.
