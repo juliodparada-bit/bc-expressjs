@@ -1,15 +1,11 @@
 import { Request, Response, NextFunction } from 'express';
-import * as service from '../services/menus.service';
-import { createMenuSchema, updateMenuSchema, objectIdSchema } from '../schemas/menu.schema';
-import { AppError } from '../errors/AppError';
+import * as menusService from '../services/menus.service';
+import { createMenuSchema, updateMenuSchema } from '../schemas/menu.schema';
 
-export async function getAll(req: Request, res: Response, next: NextFunction): Promise<void> {
+export async function getAll(_req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const page = Number(req.query['page']) || 1;
-    const limit = Number(req.query['limit']) || 10;
-    const search = req.query['search'] as string | undefined;
-    const result = await service.getAll(page, limit, search);
-    res.json(result);
+    const menus = await menusService.getAll();
+    res.status(200).json(menus);
   } catch (err) {
     next(err);
   }
@@ -17,10 +13,8 @@ export async function getAll(req: Request, res: Response, next: NextFunction): P
 
 export async function getById(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const parsed = objectIdSchema.safeParse(req.params['id']);
-    if (!parsed.success) throw new AppError(400, 'ID inválido');
-    const item = await service.getById(parsed.data);
-    res.json(item);
+    const menu = await menusService.getById(req.params['id'] as string);
+    res.status(200).json(menu);
   } catch (err) {
     next(err);
   }
@@ -28,10 +22,10 @@ export async function getById(req: Request, res: Response, next: NextFunction): 
 
 export async function create(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const parsed = createMenuSchema.safeParse(req.body);
-    if (!parsed.success) throw new AppError(400, parsed.error.issues[0]?.message ?? 'Datos inválidos');
-    const item = await service.createMenu(parsed.data);
-    res.status(201).json(item);
+    const dto = createMenuSchema.parse(req.body);
+    const userId = req.user!.sub;
+    const menu = await menusService.create(dto, userId);
+    res.status(201).json(menu);
   } catch (err) {
     next(err);
   }
@@ -39,12 +33,9 @@ export async function create(req: Request, res: Response, next: NextFunction): P
 
 export async function update(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const parsedId = objectIdSchema.safeParse(req.params['id']);
-    if (!parsedId.success) throw new AppError(400, 'ID inválido');
-    const parsed = updateMenuSchema.safeParse(req.body);
-    if (!parsed.success) throw new AppError(400, parsed.error.issues[0]?.message ?? 'Datos inválidos');
-    const item = await service.updateMenu(parsedId.data, parsed.data);
-    res.json(item);
+    const dto = updateMenuSchema.parse(req.body);
+    const menu = await menusService.update(req.params['id'] as string, dto);
+    res.status(200).json(menu);
   } catch (err) {
     next(err);
   }
@@ -52,9 +43,7 @@ export async function update(req: Request, res: Response, next: NextFunction): P
 
 export async function remove(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const parsed = objectIdSchema.safeParse(req.params['id']);
-    if (!parsed.success) throw new AppError(400, 'ID inválido');
-    await service.deleteMenu(parsed.data);
+    await menusService.remove(req.params['id'] as string);
     res.status(204).send();
   } catch (err) {
     next(err);

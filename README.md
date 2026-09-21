@@ -1,12 +1,10 @@
 # API de menús — Servicio de catering
 
-Proyecto semanal semana 06 (`bc-expressjs`). API REST con MongoDB + Mongoose.
+Proyecto semanal semana 07 (`bc-expressjs`). Autenticación JWT (access/refresh en cookies HttpOnly) y CRUD protegido de menús.
 
 ## Dominio asignado
 
-**Servicio de catering**
-- Secundaria: `MenuCategory` (`name` unique, `description`)
-- Principal: `Menu` (`name`, `sku` unique, `description`, `price`, `portions`, `active`, `category` ObjectId)
+**Servicio de catering** — recurso `Menu` (`name`, `sku`, `description`, `category`, `price`, `portions`, `active`, `createdBy`).
 
 Aprendiz: Julio David Parada L. · Ficha: 3228973B
 
@@ -15,19 +13,16 @@ Aprendiz: Julio David Parada L. · Ficha: 3228973B
 ```bash
 docker compose up -d
 cp .env.example .env
+# JWT_ACCESS_SECRET y JWT_REFRESH_SECRET deben ser distintos
 pnpm install
-pnpm seed
 pnpm dev
 pnpm build
 ```
 
 ## Endpoints
 
-| Método | Ruta | Descripción |
-|--------|------|-------------|
-| CRUD | `/api/v1/categories` | Categorías de menú |
-| GET | `/api/v1/menus?page=1&limit=10` | Listado con populate + paginación |
-| GET | `/api/v1/menus/:id` | Detalle con categoría populada |
-| POST | `/api/v1/menus` | Crear (400 ID inválido, 409 SKU duplicado) |
+Auth: `POST /api/v1/auth/register|login|refresh|logout`, `GET /api/v1/auth/me`
 
-Errores: CastError → 400, not found → 404, unique 11000 → 409.
+CRUD menús (todas con `authMiddleware`): `GET/POST /api/v1/menus`, `GET/PATCH/DELETE /api/v1/menus/:id`
+
+Sin cookie → 401.

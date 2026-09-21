@@ -1,57 +1,30 @@
-import { Schema, model, Types } from 'mongoose';
+import mongoose, { Document, Schema } from 'mongoose';
 
-export interface IMenu {
+export interface IMenu extends Document {
   name: string;
   sku: string;
   description: string;
+  category: string;
   price: number;
   portions: number;
   active: boolean;
-  category: Types.ObjectId;
+  createdBy: mongoose.Types.ObjectId;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 const menuSchema = new Schema<IMenu>(
   {
-    name: {
-      type: String,
-      required: [true, 'El nombre es requerido'],
-      trim: true,
-      maxlength: 150,
-    },
-    sku: {
-      type: String,
-      required: [true, 'El SKU es requerido'],
-      unique: true,
-      trim: true,
-      maxlength: 40,
-    },
-    description: {
-      type: String,
-      required: [true, 'La descripción es requerida'],
-      trim: true,
-      maxlength: 500,
-    },
-    price: {
-      type: Number,
-      required: true,
-      min: 0,
-    },
-    portions: {
-      type: Number,
-      required: true,
-      min: 0,
-    },
-    active: {
-      type: Boolean,
-      default: true,
-    },
-    category: {
-      type: Schema.Types.ObjectId,
-      ref: 'MenuCategory',
-      required: [true, 'La categoría es requerida'],
-    },
+    name: { type: String, required: [true, 'El nombre es requerido'], trim: true },
+    sku: { type: String, required: [true, 'El SKU es requerido'], unique: true, trim: true },
+    description: { type: String, required: true, trim: true },
+    category: { type: String, required: true, enum: ['entrada', 'ensalada', 'fuerte', 'postre', 'bebida'] },
+    price: { type: Number, required: true, min: 0 },
+    portions: { type: Number, required: true, min: 0 },
+    active: { type: Boolean, default: true },
+    createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
   },
   { timestamps: true },
 );
 
-export const Menu = model<IMenu>('Menu', menuSchema);
+export const MenuModel = mongoose.model<IMenu>('Menu', menuSchema);

@@ -1,16 +1,23 @@
 import { Request, Response, NextFunction } from 'express';
+import { ZodError } from 'zod';
 import { AppError } from '../errors/AppError';
 
 export function errorHandler(
-  err: unknown,
+  err: Error,
   _req: Request,
   res: Response,
-  _next: NextFunction,
+  _next: NextFunction
 ): void {
-  if (err instanceof AppError) {
-    res.status(err.statusCode).json({ message: err.message });
+  if (err instanceof ZodError) {
+    res.status(400).json({ error: 'Validation Error', issues: err.issues });
     return;
   }
+
+  if (err instanceof AppError) {
+    res.status(err.statusCode).json({ error: err.message });
+    return;
+  }
+
   console.error(err);
-  res.status(500).json({ message: 'Internal server error' });
+  res.status(500).json({ error: 'Error interno del servidor' });
 }

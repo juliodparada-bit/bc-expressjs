@@ -1,12 +1,15 @@
 import { Router } from 'express';
-import * as ctrl from '../controllers/menus.controller';
+import * as menusController from '../controllers/menus.controller';
+import { authMiddleware } from '../middlewares/auth.middleware';
 
-const router = Router();
+const router: Router = Router();
 
-router.get('/', ctrl.getAll);
-router.get('/:id', ctrl.getById);
-router.post('/', ctrl.create);
-router.put('/:id', ctrl.update);
-router.delete('/:id', ctrl.remove);
+router.use(authMiddleware);
+
+router.get('/', menusController.getAll);
+router.get('/:id', menusController.getById);
+router.post('/', menusController.create);
+router.patch('/:id', menusController.update);
+router.delete('/:id', menusController.remove);
 
 export default router;
