@@ -1,11 +1,34 @@
-import 'dotenv/config';
+// src/config/env.ts
+import { z } from 'zod';
+import dotenv from 'dotenv';
 
-export const env = {
-  NODE_ENV: process.env['NODE_ENV'] ?? 'development',
-  PORT: parseInt(process.env['PORT'] ?? '3000', 10),
-  MONGODB_URI: process.env['MONGODB_URI'] ?? 'mongodb://localhost:27017/proyecto-testing',
-  JWT_ACCESS_SECRET: process.env['JWT_ACCESS_SECRET'] ?? 'change-me',
-  JWT_REFRESH_SECRET: process.env['JWT_REFRESH_SECRET'] ?? 'change-me',
-  JWT_ACCESS_EXPIRES_IN: process.env['JWT_ACCESS_EXPIRES_IN'] ?? '15m',
-  JWT_REFRESH_EXPIRES_IN: process.env['JWT_REFRESH_EXPIRES_IN'] ?? '7d',
-} as const;
+dotenv.config();
+
+const envSchema = z.object({
+  PORT: z.string().default('3000'),
+  NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  MONGODB_URI: z.string().min(1),
+  JWT_ACCESS_SECRET: z.string().min(32),
+  JWT_REFRESH_SECRET: z.string().min(32),
+  JWT_ACCESS_EXPIRES_IN: z.string().default('15m'),
+  JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
+  FRONTEND_URL: z.string().url().default('http://localhost:5173'),
+  CLOUDINARY_CLOUD_NAME: z.string().min(1),
+  CLOUDINARY_API_KEY: z.string().min(1),
+  CLOUDINARY_API_SECRET: z.string().min(1),
+  SMTP_HOST: z.string().optional(),
+  SMTP_PORT: z.coerce.number().optional(),
+  SMTP_SECURE: z.coerce.boolean().default(false),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  EMAIL_FROM: z.string().default('"Servicio de catering" <noreply@example.com>'),
+});
+
+const parsed = envSchema.safeParse(process.env);
+
+if (!parsed.success) {
+  console.error('❌ Variables de entorno inválidas:', parsed.error.flatten().fieldErrors);
+  process.exit(1);
+}
+
+export const env = parsed.data;

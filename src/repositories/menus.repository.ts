@@ -1,28 +1,49 @@
-import { MenuModel, type IMenu } from '../models/menu.model.js';
-import type { CreateMenuDto, UpdateMenuDto } from '../types/index.js';
+import { Menu, IMenu } from '../models/menu.model';
 
-export async function findAllMenus(createdBy?: string): Promise<IMenu[]> {
-  const filter = createdBy ? { createdBy } : {};
-  return MenuModel.find(filter).lean<IMenu[]>().exec();
+export async function findAll(userId: string): Promise<IMenu[]> {
+  return Menu.find({ createdBy: userId }).sort({ createdAt: -1 });
 }
 
-export async function findMenuById(id: string): Promise<IMenu | null> {
-  return MenuModel.findById(id).lean<IMenu>().exec();
+export async function findById(id: string): Promise<IMenu | null> {
+  return Menu.findById(id).populate('createdBy', 'name email');
 }
 
-export async function findMenuBySku(sku: string): Promise<IMenu | null> {
-  return MenuModel.findOne({ sku }).lean<IMenu>().exec();
+export async function create(data: {
+  name: string;
+  sku: string;
+  description?: string;
+  category: IMenu['category'];
+  price: number;
+  portions: number;
+  imageUrl?: string;
+  imagePublicId?: string;
+  createdBy: string;
+}): Promise<IMenu> {
+  return Menu.create(data);
 }
 
-export async function createMenu(dto: CreateMenuDto, createdBy: string): Promise<IMenu> {
-  const menu = new MenuModel({ ...dto, createdBy });
-  return menu.save() as unknown as IMenu;
+export async function update(
+  id: string,
+  data: Partial<{
+    name: string;
+    sku: string;
+    description: string;
+    category: IMenu['category'];
+    price: number;
+    portions: number;
+  }>,
+): Promise<IMenu | null> {
+  return Menu.findByIdAndUpdate(id, data, { new: true });
 }
 
-export async function updateMenu(id: string, dto: UpdateMenuDto): Promise<IMenu | null> {
-  return MenuModel.findByIdAndUpdate(id, dto, { new: true }).lean<IMenu>().exec();
+export async function updateImage(
+  id: string,
+  imageUrl: string,
+  imagePublicId: string,
+): Promise<IMenu | null> {
+  return Menu.findByIdAndUpdate(id, { imageUrl, imagePublicId }, { new: true });
 }
 
-export async function deleteMenu(id: string): Promise<IMenu | null> {
-  return MenuModel.findByIdAndDelete(id).lean<IMenu>().exec();
+export async function remove(id: string): Promise<IMenu | null> {
+  return Menu.findByIdAndDelete(id);
 }

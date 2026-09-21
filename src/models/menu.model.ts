@@ -1,28 +1,36 @@
-import mongoose, { Schema, Document } from 'mongoose';
+import mongoose, { Document, Schema } from 'mongoose';
 
 export interface IMenu extends Document {
   name: string;
   sku: string;
-  description: string;
-  category: string;
+  description?: string;
+  category: 'entrada' | 'ensalada' | 'fuerte' | 'postre' | 'bebida';
   price: number;
   portions: number;
-  createdBy: string;
+  imageUrl?: string;
+  imagePublicId?: string;
+  createdBy: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
 
-const MenuSchema = new Schema<IMenu>(
+const menuSchema = new Schema<IMenu>(
   {
     name: { type: String, required: true, trim: true },
     sku: { type: String, required: true, unique: true, trim: true },
-    description: { type: String, default: '' },
-    category: { type: String, required: true, enum: ['entrada', 'ensalada', 'fuerte', 'postre', 'bebida'] },
+    description: { type: String, trim: true },
+    category: {
+      type: String,
+      required: true,
+      enum: ['entrada', 'ensalada', 'fuerte', 'postre', 'bebida'],
+    },
     price: { type: Number, required: true, min: 0 },
     portions: { type: Number, required: true, min: 0 },
-    createdBy: { type: String, required: true },
+    imageUrl: { type: String },
+    imagePublicId: { type: String },
+    createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
   },
   { timestamps: true },
 );
 
-export const MenuModel = mongoose.model<IMenu>('Menu', MenuSchema);
+export const Menu = mongoose.model<IMenu>('Menu', menuSchema);

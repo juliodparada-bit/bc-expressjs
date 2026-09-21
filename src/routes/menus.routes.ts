@@ -1,17 +1,22 @@
 import { Router } from 'express';
-import { authenticate, authorize } from '../middlewares/auth.middleware.js';
 import {
-  getAllHandler,
-  getByIdHandler,
-  createHandler,
-  updateHandler,
-  deleteHandler,
-} from '../controllers/menus.controller.js';
+  getAll,
+  getById,
+  create,
+  update,
+  updateImage,
+  remove,
+} from '../controllers/menus.controller';
+import { authenticate } from '../middlewares/auth.middleware';
+import { uploadImage } from '../middlewares/upload.middleware';
 
-export const menusRouter = Router();
+const router = Router();
 
-menusRouter.get('/', getAllHandler);
-menusRouter.get('/:id', getByIdHandler);
-menusRouter.post('/', authenticate, createHandler);
-menusRouter.put('/:id', authenticate, updateHandler);
-menusRouter.delete('/:id', authenticate, authorize('admin'), deleteHandler);
+router.get('/', authenticate, getAll);
+router.get('/:id', getById);
+router.post('/', authenticate, uploadImage.single('image'), create);
+router.put('/:id', authenticate, update);
+router.put('/:id/image', authenticate, uploadImage.single('image'), updateImage);
+router.delete('/:id', authenticate, remove);
+
+export default router;

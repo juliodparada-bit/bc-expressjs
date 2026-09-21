@@ -1,8 +1,13 @@
 import jwt from 'jsonwebtoken';
-import { env } from '../config/env.js';
-import type { TokenPayload } from '../types/index.js';
+import { env } from '../config/env';
 
-export function signAccessToken(payload: TokenPayload): string {
+export interface TokenPayload {
+  userId: string;
+  email: string;
+  role: string;
+}
+
+export function generateAccessToken(payload: TokenPayload): string {
   return jwt.sign(payload, env.JWT_ACCESS_SECRET, {
     expiresIn: env.JWT_ACCESS_EXPIRES_IN,
   } as jwt.SignOptions);

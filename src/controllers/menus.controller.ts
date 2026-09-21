@@ -1,61 +1,66 @@
-import type { Request, Response, NextFunction } from 'express';
-import { ZodError } from 'zod';
-import * as menusService from '../services/menus.service.js';
-import { createMenuSchema, updateMenuSchema, menuIdSchema } from '../validators/menus.schema.js';
+import { Request, Response, NextFunction } from 'express';
+import * as menusService from '../services/menus.service';
+import { createMenuSchema, updateMenuSchema } from '../validators/menus.schema';
+import { AppError } from '../errors/AppError';
 
-export async function getAllHandler(req: Request, res: Response, next: NextFunction): Promise<void> {
+export async function getAll(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const menus = await menusService.getAll();
-    res.status(200).json({ data: menus, total: menus.length });
+    if (!req.user) throw new AppError(401, 'No autenticado');
+    const menus = await menusService.getAll(req.user.userId);
+    res.json({ status: 'success', data: { menus } });
   } catch (err) {
     next(err);
   }
 }
 
-export async function getByIdHandler(req: Request, res: Response, next: NextFunction): Promise<void> {
+export async function getById(req: Request<{ id: string }>, res: Response, next: NextFunction): Promise<void> {
   try {
-    const { params } = menuIdSchema.parse({ params: req.params });
-    const menu = await menusService.getById(params.id);
-    res.status(200).json({ data: menu });
+    const menu = await menusService.getById(req.params.id);
+    res.json({ status: 'success', data: { menu } });
   } catch (err) {
-    if (err instanceof ZodError) return next(err);
     next(err);
   }
 }
 
-export async function createHandler(req: Request, res: Response, next: NextFunction): Promise<void> {
+export async function create(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
+    if (!req.user) throw new AppError(401, 'No autenticado');
     const { body } = createMenuSchema.parse({ body: req.body });
-    const user = res.locals['user'] as { sub: string };
-    const menu = await menusService.create(body, user.sub);
-    res.status(201).json({ data: menu });
+    const menu = await menusService.create(body, req.user.userId, req.file);
+    res.status(201).json({ status: 'success', data: { menu } });
   } catch (err) {
-    if (err instanceof ZodError) return next(err);
     next(err);
   }
 }
 
-export async function updateHandler(req: Request, res: Response, next: NextFunction): Promise<void> {
+export async function update(req: Request<{ id: string }>, res: Response, next: NextFunction): Promise<void> {
   try {
-    const { params } = menuIdSchema.parse({ params: req.params });
+    if (!req.user) throw new AppError(401, 'No autenticado');
     const { body } = updateMenuSchema.parse({ body: req.body });
-    const user = res.locals['user'] as { sub: string; role: string };
-    const menu = await menusService.update(params.id, body, user.sub, user.role);
-    res.status(200).json({ data: menu });
+    const menu = await menusService.update(req.params.id, req.user.userId, body);
+    res.json({ status: 'success', data: { menu } });
   } catch (err) {
-    if (err instanceof ZodError) return next(err);
     next(err);
   }
 }
 
-export async function deleteHandler(req: Request, res: Response, next: NextFunction): Promise<void> {
+export async function updateImage(req: Request<{ id: string }>, res: Response, next: NextFunction): Promise<void> {
   try {
-    const { params } = menuIdSchema.parse({ params: req.params });
-    const user = res.locals['user'] as { sub: string; role: string };
-    await menusService.remove(params.id, user.sub, user.role);
+    if (!req.user) throw new AppError(401, 'No autenticado');
+    if (!req.file) throw new AppError(400, 'No se proporcionó ninguna imagen');
+    const menu = await menusService.updateImage(req.params.id, req.user.userId, req.file);
+    res.json({ status: 'success', data: { menu } });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function remove(req: Request<{ id: string }>, res: Response, next: NextFunction): Promise<void> {
+  try {
+    if (!req.user) throw new AppError(401, 'No autenticado');
+    await menusService.remove(req.params.id, req.user.userId);
     res.status(204).send();
   } catch (err) {
-    if (err instanceof ZodError) return next(err);
     next(err);
   }
 }
